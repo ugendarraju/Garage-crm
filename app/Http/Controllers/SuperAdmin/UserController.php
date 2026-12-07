@@ -38,11 +38,18 @@ class UserController extends Controller
     {
         $this->authorizeSuperAdmin();
 
+        $garages = \App\Models\Garage::pluck('name', 'id');
+
         $users = User::withTrashed()
-            ->with(['garage:id,name', 'customerProfile:id,user_id,garage_id', 'customerProfile.garage:id,name'])
+            ->with(['garage:id,name', 'customerProfile:id,user_id,garage_id'])
             ->latest()
             ->get()
-            ->map(function (User $user) {
+            ->map(function (User $user) use ($garages) {
+                $garageName = $user->garage?->name;
+                if (!$garageName && $user->customerProfile?->garage_id) {
+                    $garageName = $garages[$user->customerProfile->garage_id] ?? null;
+                }
+
                 return [
                     'id' => $user->id,
                     'name' => $user->name,
@@ -51,7 +58,7 @@ class UserController extends Controller
                     'role' => $user->role,
                     'is_active' => (bool) $user->is_active,
                     'is_trashed' => $user->trashed(),
-                    'garage_name' => $user->garage?->name ?? ($user->customerProfile?->garage?->name ?? null),
+                    'garage_name' => $garageName,
                     'is_orphaned' => $this->isOrphanedUser($user),
                     'created_at' => $user->created_at?->toDateTimeString(),
                 ];
