@@ -32,6 +32,11 @@ class User extends Authenticatable
         ];
     }
 
+    public function garage()
+    {
+        return $this->belongsTo(Garage::class);
+    }
+
     public function customerProfile()
     {
         return $this->hasOne(Customer::class);

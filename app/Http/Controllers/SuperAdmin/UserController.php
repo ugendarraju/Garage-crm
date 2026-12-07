@@ -19,6 +19,10 @@ class UserController extends Controller
 
     private function isOrphanedUser(User $user): bool
     {
+        if ($user->trashed()) {
+            return true;
+        }
+
         if ($user->role === 'customer') {
             return $user->customerProfile === null;
         }
@@ -34,7 +38,8 @@ class UserController extends Controller
     {
         $this->authorizeSuperAdmin();
 
-        $users = User::with(['garage:id,name', 'customerProfile:id,user_id,garage_id'])
+        $users = User::withTrashed()
+            ->with(['garage:id,name', 'customerProfile:id,user_id,garage_id', 'customerProfile.garage:id,name'])
             ->latest()
             ->get()
             ->map(function (User $user) {
@@ -45,6 +50,7 @@ class UserController extends Controller
                     'phone' => $user->phone,
                     'role' => $user->role,
                     'is_active' => (bool) $user->is_active,
+                    'is_trashed' => $user->trashed(),
                     'garage_name' => $user->garage?->name ?? ($user->customerProfile?->garage?->name ?? null),
                     'is_orphaned' => $this->isOrphanedUser($user),
                     'created_at' => $user->created_at?->toDateTimeString(),
@@ -56,9 +62,11 @@ class UserController extends Controller
         ]);
     }
 
-    public function destroy(User $user)
+    public function destroy($id)
     {
         $this->authorizeSuperAdmin();
+
+        $user = User::withTrashed()->findOrFail($id);
 
         if ($user->id === auth()->id()) {
             return redirect()->back()->with('error', 'You cannot delete your own account.');
@@ -76,42 +84,46 @@ class UserController extends Controller
             $user->customerProfile->delete();
         }
 
-        $user->delete();
+        $user->forceDelete();
 
         ActionLogService::log(
             action: 'deleted',
             module: 'users',
-            description: "Super Admin deleted user '{$userName}' ({$userEmail}, role: {$userRole})"
+            description: "Super Admin permanently deleted user '{$userName}' ({$userEmail}, role: {$userRole})"
         );
 
-        return redirect()->back()->with('success', "User '{$userName}' deleted successfully.");
+        return redirect()->back()->with('success', "User '{$userName}' permanently deleted.");
     }
 
     public function cleanupOrphaned()
     {
         $this->authorizeSuperAdmin();
 
-        $orphans = User::with(['garage', 'customerProfile'])
+        $orphans = User::withTrashed()
+            ->with(['garage', 'customerProfile'])
             ->where('role', '!=', 'super_admin')
             ->get()
             ->filter(fn (User $u) => $this->isOrphanedUser($u));
 
         $count = $orphans->count();
         foreach ($orphans as $orphan) {
-            $orphan->delete();
+            if ($orphan->customerProfile) {
+                $orphan->customerProfile->delete();
+            }
+            $orphan->forceDelete();
         }
 
         if ($count > 0) {
             ActionLogService::log(
                 action: 'cleanup',
                 module: 'users',
-                description: "Super Admin cleaned up {$count} orphaned user account(s)"
+                description: "Super Admin permanently cleaned up {$count} orphaned user account(s)"
             );
         }
 
         return redirect()->back()->with(
             'success',
-            $count > 0 ? "Cleaned up {$count} orphaned user account(s)." : 'No orphaned user accounts found.'
+            $count > 0 ? "Permanently cleaned up {$count} orphaned user account(s)." : 'No orphaned user accounts found.'
         );
     }
 }

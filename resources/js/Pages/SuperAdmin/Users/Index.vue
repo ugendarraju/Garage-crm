@@ -140,7 +140,10 @@ const roleBadgeClass = (role) => {
                                     </span>
                                 </td>
                                 <td class="whitespace-nowrap px-3 py-3.5 text-xs">
-                                    <span v-if="u.is_orphaned" class="inline-flex items-center px-2.5 py-0.5 rounded-full font-semibold bg-rose-100 text-rose-800">
+                                    <span v-if="u.is_trashed" class="inline-flex items-center px-2.5 py-0.5 rounded-full font-semibold bg-rose-100 text-rose-800">
+                                        Soft-Deleted (Blocks Email)
+                                    </span>
+                                    <span v-else-if="u.is_orphaned" class="inline-flex items-center px-2.5 py-0.5 rounded-full font-semibold bg-rose-100 text-rose-800">
                                         Orphaned (No Garage/Profile)
                                     </span>
                                     <span v-else-if="u.garage_name" class="text-gray-700 font-medium">
