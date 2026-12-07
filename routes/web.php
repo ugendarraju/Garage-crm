@@ -129,6 +129,11 @@ Route::middleware('auth')->group(function () {
     Route::get('/admin/settings', [\App\Http\Controllers\SuperAdmin\SystemSettingsController::class, 'edit'])->name('admin.settings.index');
     Route::post('/admin/settings', [\App\Http\Controllers\SuperAdmin\SystemSettingsController::class, 'update'])->name('admin.settings.update');
 
+    // Super Admin User & Orphaned Account Management
+    Route::get('/admin/users', [\App\Http\Controllers\SuperAdmin\UserController::class, 'index'])->name('admin.users.index');
+    Route::post('/admin/users/cleanup-orphaned', [\App\Http\Controllers\SuperAdmin\UserController::class, 'cleanupOrphaned'])->name('admin.users.cleanup-orphaned');
+    Route::delete('/admin/users/{user}', [\App\Http\Controllers\SuperAdmin\UserController::class, 'destroy'])->name('admin.users.destroy');
+
     // Super Admin System Backups & Restoration
     Route::get('/admin/backups', [\App\Http\Controllers\SuperAdmin\BackupController::class, 'index'])->name('admin.backups.index');
     Route::post('/admin/backups', [\App\Http\Controllers\SuperAdmin\BackupController::class, 'store'])->name('admin.backups.store');

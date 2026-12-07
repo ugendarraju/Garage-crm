@@ -95,7 +95,18 @@ class GarageController extends Controller
             garageId: $garage->id
         );
 
+        $customerUserIds = $garage->customers()->pluck('user_id')->filter()->all();
         $garage->delete();
+
+        if (!empty($customerUserIds)) {
+            User::whereIn('id', $customerUserIds)
+                ->where('role', '!=', 'super_admin')
+                ->delete();
+        }
+        User::where('garage_id', $id)
+            ->where('role', '!=', 'super_admin')
+            ->delete();
+
         return redirect()->back()->with('success', 'Garage deleted successfully.');
     }
 }
